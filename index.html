@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ORC Portugal · Time Corrector</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f0f4f8;
+    --panel: #ffffff;
+    --border: #cbd5e1;
+    --accent: #0052a3;
+    --accent2: #e05c1a;
+    --win: #16a34a;
+    --lose: #dc2626;
+    --text: #0f172a;
+    --muted: #64748b;
+    --mono: 'IBM Plex Mono', monospace;
+    --sans: 'IBM Plex Sans', sans-serif;
+    --display: 'Bebas Neue', sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    background-image:
+      radial-gradient(ellipse 80% 40% at 50% -10%, rgba(0,82,163,0.05) 0%, transparent 60%),
+      repeating-linear-gradient(0deg, transparent, transparent 39px, rgba(148,163,184,0.2) 40px),
+      repeating-linear-gradient(90deg, transparent, transparent 39px, rgba(148,163,184,0.2) 40px);
+  }
+
+  header {
+    display: flex;
+    align-items: center;
+    gap: 1.2rem;
+    padding: 1.2rem 2rem;
+    border-bottom: 3px solid var(--accent);
+    background: #ffffff;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.07);
+    position: sticky; top: 0; z-index: 10;
+  }
+
+  .logo { font-family: var(--display); font-size: 2rem; color: var(--accent); letter-spacing: 0.05em; line-height: 1; }
+  .logo span { color: var(--accent2); }
+  .subtitle { font-family: var(--mono); font-size: 0.6rem; color: var(--muted); letter-spacing: 0.15em; text-transform: uppercase; }
+
+  main { max-width: 900px; margin: 0 auto; padding: 2rem 1.5rem; display: flex; flex-direction: column; gap: 1.5rem; }
+
+  .section-label { font-family: var(--mono); font-size: 0.6rem; letter-spacing: 0.2em; color: var(--accent); text-transform: uppercase; margin-bottom: 0.6rem; }
+
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 4px; padding: 1.4rem 1.6rem; box-shadow: 0 1px 4px rgba(0,0,0,0.06); }
+
+  .toggle-group { display: flex; border: 1px solid var(--border); border-radius: 3px; overflow: hidden; width: fit-content; }
+
+  .toggle-btn { background: transparent; border: none; color: var(--muted); font-family: var(--mono); font-size: 0.75rem; letter-spacing: 0.1em; padding: 0.6rem 1.2rem; cursor: pointer; transition: all 0.15s; text-transform: uppercase; }
+  .toggle-btn.active { background: var(--accent); color: #fff; font-weight: 600; }
+  .toggle-btn:not(.active):hover { color: var(--text); background: #e2e8f0; }
+
+  .wind-group { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.8rem; }
+
+  .wind-btn { background: transparent; border: 1px solid var(--border); color: var(--muted); font-family: var(--mono); font-size: 0.7rem; letter-spacing: 0.1em; padding: 0.5rem 1rem; cursor: pointer; border-radius: 2px; transition: all 0.15s; text-transform: uppercase; }
+  .wind-btn.active { border-color: var(--accent2); color: var(--accent2); background: rgba(224,92,26,0.08); }
+  .wind-btn:not(.active):hover { border-color: var(--text); color: var(--text); }
+
+  .scoring-info { font-family: var(--mono); font-size: 0.62rem; color: var(--muted); margin-top: 0.8rem; }
+  .scoring-info span { color: var(--accent); }
+
+  .input-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+  @media (max-width: 600px) { .input-grid { grid-template-columns: 1fr; } }
+
+  .input-block label { display: block; font-family: var(--mono); font-size: 0.6rem; letter-spacing: 0.15em; color: var(--muted); text-transform: uppercase; margin-bottom: 0.4rem; }
+
+  .boat-select { width: 100%; background: #f8fafc; border: 1px solid var(--border); color: var(--text); font-family: var(--mono); font-size: 0.8rem; padding: 0.6rem 0.8rem; border-radius: 2px; outline: none; cursor: pointer; transition: border-color 0.15s; appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%2364748b'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 0.8rem center; background-color: #f8fafc; }
+  .boat-select:focus { border-color: var(--accent); }
+
+  .time-field { width: 100%; background: #f8fafc; border: 1px solid var(--border); color: var(--text); font-family: var(--mono); font-size: 1rem; padding: 0.55rem 0.8rem; border-radius: 2px; outline: none; transition: border-color 0.15s; letter-spacing: 0.05em; }
+  .time-field:focus { border-color: var(--accent); }
+  .time-field::placeholder { color: var(--muted); font-size: 0.85rem; }
+
+  .tcf-display { font-family: var(--mono); font-size: 0.65rem; color: var(--muted); margin-top: 0.35rem; min-height: 1rem; }
+  .tcf-val { color: var(--accent2); }
+
+  .manual-tcf-wrap { display: none; margin-top: 0.5rem; }
+  .manual-tcf-wrap.show { display: block; }
+
+  .manual-input { width: 100%; background: #f8fafc; border: 1px solid var(--border); color: var(--text); font-family: var(--mono); font-size: 0.85rem; padding: 0.5rem 0.8rem; border-radius: 2px; outline: none; }
+  .manual-input:focus { border-color: var(--accent); }
+
+  .calc-btn { width: 100%; background: var(--accent); color: #ffffff; border: none; font-family: var(--display); font-size: 1.3rem; letter-spacing: 0.12em; padding: 0.85rem; cursor: pointer; border-radius: 2px; transition: all 0.15s; margin-top: 0.5rem; }
+  .calc-btn:hover { background: #003d7a; transform: translateY(-1px); }
+  .calc-btn:active { transform: translateY(0); }
+
+  #results { display: none; animation: fadeIn 0.3s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+  .result-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1rem; }
+  @media (max-width: 500px) { .result-grid { grid-template-columns: 1fr; } }
+
+  .result-card { border: 1px solid var(--border); border-radius: 3px; padding: 1rem 1.2rem; position: relative; }
+  .result-card.winner { border-color: var(--win); background: rgba(22,163,74,0.05); }
+  .result-card.loser  { border-color: var(--lose); background: rgba(220,38,38,0.04); }
+
+  .result-boat-name { font-family: var(--display); font-size: 1.5rem; letter-spacing: 0.06em; line-height: 1; margin-bottom: 0.2rem; }
+  .result-card.winner .result-boat-name { color: var(--win); }
+  .result-card.loser  .result-boat-name { color: var(--lose); }
+
+  .result-row { display: flex; justify-content: space-between; align-items: baseline; font-family: var(--mono); font-size: 0.7rem; color: var(--muted); margin-top: 0.5rem; padding-top: 0.5rem; border-top: 1px solid var(--border); }
+  .result-row .val { color: var(--text); font-size: 0.85rem; font-weight: 600; }
+
+  .winner-badge { position: absolute; top: -1px; right: -1px; background: var(--win); color: #fff; font-family: var(--mono); font-size: 0.55rem; font-weight: 600; letter-spacing: 0.15em; padding: 0.2rem 0.5rem; border-radius: 0 3px 0 3px; text-transform: uppercase; }
+
+  .margin-bar { background: var(--panel); border: 1px solid var(--border); border-radius: 3px; padding: 1rem 1.2rem; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem; }
+  .margin-label { font-family: var(--mono); font-size: 0.6rem; letter-spacing: 0.15em; color: var(--muted); text-transform: uppercase; }
+  .margin-boat  { font-family: var(--mono); font-size: 0.7rem; color: var(--muted); }
+  .margin-boat strong { color: var(--win); }
+  .margin-value { font-family: var(--display); font-size: 2rem; letter-spacing: 0.06em; color: var(--accent); }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <div class="logo">ORC <span>Portugal</span></div>
+    <div class="subtitle">Time Corrector · Triple Number · 2026</div>
+  </div>
+</header>
+
+<main>
+
+  <div class="card">
+    <div class="section-label">Race Type</div>
+    <div class="toggle-group">
+      <button class="toggle-btn active" onclick="setRaceType('coastal')">Coastal</button>
+      <button class="toggle-btn" onclick="setRaceType('wl')">Windward / Leeward</button>
+    </div>
+    <div class="wind-group">
+      <button class="wind-btn active" onclick="setWind('low')">Low</button>
+      <button class="wind-btn" onclick="setWind('medium')">Medium</button>
+      <button class="wind-btn" onclick="setWind('high')">High</button>
+    </div>
+    <div class="scoring-info" id="scoringInfo"></div>
+  </div>
+
+  <div class="card">
+    <div class="section-label">Boats</div>
+    <div class="input-grid">
+
+      <div class="input-block">
+        <label>Boat 1</label>
+        <select class="boat-select" id="boat1Select" onchange="onBoatChange()">
+          <option value="">— Select boat —</option>
+          <option value="BAMAK">BAMAK · ESP-10206 · Sinergia 40</option>
+          <option value="TIRO">TIRO · POR 7744 · Grand Soleil 44</option>
+          <option value="PARAGON_R">PARAGON R · POR 6746 · Rodman 42 Mod</option>
+          <option value="VICKY">VICKY · ESP 8377 · Vrolijk 37</option>
+          <option value="SUPER_ACOR">SUPER AÇOR XIS · POR 14 · X-41</option>
+          <option value="WINE_DECK">WINE DECK</option>
+          <option value="EAGLE_III">EAGLE III · FIN 11944 · Landmark 43</option>
+          <option value="FUNBEL">FUNBEL</option>
+          <option value="WHOS_NEXT">WHO'S NEXT · ESP 6966 · Comet 41S Mod</option>
+          <option value="XEQMATT">XEQMATT (manual TCF)</option>
+          <option value="MANUAL">Other (manual TCF)</option>
+        </select>
+        <div class="manual-tcf-wrap" id="manualTcf1Wrap">
+          <input class="manual-input" type="number" id="manualTcf1" step="0.0001" placeholder="Enter TCF (e.g. 0.9320)" oninput="onBoatChange()">
+        </div>
+        <div class="tcf-display">TCF: <span class="tcf-val" id="boat1Tcf">—</span> &nbsp;|&nbsp; ToD: <span class="tcf-val" id="boat1Tod">—</span></div>
+      </div>
+
+      <div class="input-block">
+        <label>Boat 2</label>
+        <select class="boat-select" id="boat2Select" onchange="onBoatChange()">
+          <option value="">— Select boat —</option>
+          <option value="BAMAK">BAMAK · ESP-10206 · Sinergia 40</option>
+          <option value="TIRO">TIRO · POR 7744 · Grand Soleil 44</option>
+          <option value="PARAGON_R">PARAGON R · POR 6746 · Rodman 42 Mod</option>
+          <option value="VICKY">VICKY · ESP 8377 · Vrolijk 37</option>
+          <option value="SUPER_ACOR">SUPER AÇOR XIS · POR 14 · X-41</option>
+          <option value="WINE_DECK">WINE DECK</option>
+          <option value="EAGLE_III">EAGLE III · FIN 11944 · Landmark 43</option>
+          <option value="FUNBEL">FUNBEL</option>
+          <option value="WHOS_NEXT">WHO'S NEXT · ESP 6966 · Comet 41S Mod</option>
+          <option value="XEQMATT">XEQMATT (manual TCF)</option>
+          <option value="MANUAL">Other (manual TCF)</option>
+        </select>
+        <div class="manual-tcf-wrap" id="manualTcf2Wrap">
+          <input class="manual-input" type="number" id="manualTcf2" step="0.0001" placeholder="Enter TCF (e.g. 0.9615)" oninput="onBoatChange()">
+        </div>
+        <div class="tcf-display">TCF: <span class="tcf-val" id="boat2Tcf">—</span> &nbsp;|&nbsp; ToD: <span class="tcf-val" id="boat2Tod">—</span></div>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="section-label">Elapsed Times</div>
+    <div class="input-grid">
+      <div class="input-block">
+        <label id="time1Label">Boat 1 Elapsed (HH:MM:SS)</label>
+        <input class="time-field" id="time1" type="text" placeholder="00:29:40" maxlength="8" oninput="formatTime(this)">
+      </div>
+      <div class="input-block">
+        <label id="time2Label">Boat 2 Elapsed (HH:MM:SS)</label>
+        <input class="time-field" id="time2" type="text" placeholder="00:27:32" maxlength="8" oninput="formatTime(this)">
+      </div>
+    </div>
+    <button class="calc-btn" onclick="calculate()">CALCULATE CORRECTED TIMES</button>
+  </div>
+
+  <div id="results">
+    <div class="card" style="padding:1.2rem 1.6rem;">
+      <div class="section-label">Results</div>
+      <div class="result-grid">
+        <div class="result-card" id="card1"></div>
+        <div class="result-card" id="card2"></div>
+      </div>
+      <div class="margin-bar">
+        <div>
+          <div class="margin-label">Corrected Margin</div>
+          <div class="margin-boat"><strong id="winnerName">—</strong> wins by</div>
+        </div>
+        <div class="margin-value" id="marginVal">—</div>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<script>
+const BOATS = {
+  BAMAK:      { label: 'BAMAK',          coastal: { low: 0.8860, med: 1.1443, high: 1.2809 }, wl: { low: 0.6886, med: 0.9320, high: 1.0717 }, tod_coastal: { low: 677.2, med: 524.3, high: 468.4 }, tod_wl: { low: 871.3, med: 643.8, high: 559.9 } },
+  TIRO:       { label: 'TIRO',           coastal: { low: 0.9615, med: 1.2267, high: 1.3591 }, wl: { low: 0.7453, med: 0.9927, high: 1.1158 }, tod_coastal: { low: 624.0, med: 489.1, high: 441.5 }, tod_wl: { low: 805.0, med: 604.4, high: 537.7 } },
+  PARAGON_R:  { label: 'PARAGON R',      coastal: { low: 0.8826, med: 1.1485, high: 1.2836 }, wl: { low: 0.6846, med: 0.9352, high: 1.0736 }, tod_coastal: { low: 679.8, med: 522.4, high: 467.4 }, tod_wl: { low: 876.4, med: 641.6, high: 558.9 } },
+  VICKY:      { label: 'VICKY',          coastal: { low: 0.8609, med: 1.1105, high: 1.2352 }, wl: { low: 0.6700, med: 0.9079, high: 1.0356 }, tod_coastal: { low: 696.9, med: 540.3, high: 485.8 }, tod_wl: { low: 895.5, med: 660.9, high: 579.4 } },
+  SUPER_ACOR: { label: 'SUPER AÇOR XIS', coastal: { low: 0.9313, med: 1.1859, high: 1.3175 }, wl: { low: 0.7248, med: 0.9701, high: 1.1052 }, tod_coastal: { low: 644.3, med: 505.9, high: 455.4 }, tod_wl: { low: 827.8, med: 618.5, high: 542.9 } },
+  WINE_DECK:  { label: 'WINE DECK',      coastal: { low: 0.8240, med: 1.0739, high: 1.2034 }, wl: { low: 0.6401, med: 0.8781, high: 1.0119 }, tod_coastal: { low: 728.2, med: 558.7, high: 498.6 }, tod_wl: { low: 937.4, med: 683.3, high: 592.9 } },
+  EAGLE_III:  { label: 'EAGLE III',      coastal: { low: 0.9982, med: 1.2592, high: 1.4063 }, wl: { low: 0.7786, med: 1.0313, high: 1.1657 }, tod_coastal: { low: 601.1, med: 476.5, high: 426.7 }, tod_wl: { low: 770.6, med: 581.8, high: 514.7 } },
+  FUNBEL:     { label: 'FUNBEL',         coastal: { low: 0.9149, med: 1.1963, high: 1.3405 }, wl: { low: 0.7056, med: 0.9682, high: 1.1200 }, tod_coastal: { low: 655.8, med: 501.5, high: 447.6 }, tod_wl: { low: 850.3, med: 619.7, high: 535.7 } },
+  WHOS_NEXT:  { label: "WHO'S NEXT",     coastal: { low: 0.9018, med: 1.1682, high: 1.3092 }, wl: { low: 0.6998, med: 0.9516, high: 1.0926 }, tod_coastal: { low: 665.3, med: 513.6, high: 458.3 }, tod_wl: { low: 857.4, med: 630.5, high: 549.1 } },
+};
+
+let raceType = 'coastal';
+let windLevel = 'low';
+
+function windKey() { return windLevel === 'medium' ? 'med' : windLevel; }
+
+function getTcf(key) {
+  const b = BOATS[key]; if (!b) return null;
+  const v = raceType === 'coastal' ? b.coastal[windKey()] : b.wl[windKey()];
+  return (v !== undefined && v !== null) ? v : null;
+}
+
+function getTod(key) {
+  const b = BOATS[key]; if (!b) return null;
+  const v = raceType === 'coastal' ? b.tod_coastal[windKey()] : b.tod_wl[windKey()];
+  return (v !== undefined && v !== null) ? v : null;
+}
+
+function setRaceType(t) {
+  raceType = t;
+  document.querySelectorAll('.toggle-btn').forEach((b,i) => b.classList.toggle('active', (i===0&&t==='coastal')||(i===1&&t==='wl')));
+  updateDisplay();
+}
+
+function setWind(w) {
+  windLevel = w;
+  document.querySelectorAll('.wind-btn').forEach(b => b.classList.toggle('active', b.textContent.toLowerCase() === w));
+  updateDisplay();
+}
+
+function resolveBoat(n) {
+  const sel = document.getElementById(`boat${n}Select`).value;
+  if (!sel) return { key: null, label: null, tcf: null, tod: null };
+  const isManual = sel === 'MANUAL' || sel === 'XEQMATT';
+  const label = isManual ? (sel === 'XEQMATT' ? 'XEQMATT' : 'BOAT ' + n) : (BOATS[sel] ? BOATS[sel].label : sel);
+  const v = isManual ? parseFloat(document.getElementById(`manualTcf${n}`).value) : null;
+  const tcf = isManual ? (isNaN(v) ? null : v) : getTcf(sel);
+  const tod = isManual ? null : getTod(sel);
+  return { key: sel, label, tcf, tod };
+}
+
+function onBoatChange() {
+  ['1','2'].forEach(n => {
+    const sel = document.getElementById(`boat${n}Select`).value;
+    document.getElementById(`manualTcf${n}Wrap`).classList.toggle('show', sel === 'MANUAL' || sel === 'XEQMATT');
+  });
+  updateDisplay();
+  document.getElementById('results').style.display = 'none';
+}
+
+function updateDisplay() {
+  ['1','2'].forEach(n => {
+    const { tcf, tod, label } = resolveBoat(n);
+    document.getElementById(`boat${n}Tcf`).textContent = tcf !== null ? tcf.toFixed(4) : '—';
+    document.getElementById(`boat${n}Tod`).textContent = tod !== null ? tod.toFixed(1) : '—';
+    document.getElementById(`time${n}Label`).textContent = (label || `Boat ${n}`) + ' Elapsed (HH:MM:SS)';
+  });
+  const raceLabel = raceType === 'coastal' ? 'Coastal/Long Distance' : 'Windward/Leeward';
+  const windLabel = windLevel.charAt(0).toUpperCase() + windLevel.slice(1);
+  document.getElementById('scoringInfo').innerHTML = `Scoring: <span>ORC Triple Number · ${raceLabel} · ${windLabel}</span> &nbsp;|&nbsp; CT = ET × TCF`;
+}
+
+function formatTime(el) {
+  let v = el.value.replace(/[^0-9]/g, '');
+  if (v.length > 6) v = v.slice(0, 6);
+  el.value = v.length <= 2 ? v : v.length <= 4 ? v.slice(0,2)+':'+v.slice(2) : v.slice(0,2)+':'+v.slice(2,4)+':'+v.slice(4);
+}
+
+function parseTime(str) {
+  const p = str.trim().split(':').map(Number);
+  if (p.length === 3) return p[0]*3600 + p[1]*60 + p[2];
+  if (p.length === 2) return p[0]*60 + p[1];
+  return NaN;
+}
+
+function fmtSeconds(s) {
+  s = Math.round(s);
+  return `${String(Math.floor(s/3600)).padStart(2,'0')}:${String(Math.floor((s%3600)/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`;
+}
+
+function fmtMargin(s) {
+  s = Math.abs(Math.round(s));
+  const m = Math.floor(s/60), sec = s%60;
+  return m > 0 ? `${m}m ${String(sec).padStart(2,'0')}s` : `${sec}s`;
+}
+
+function calculate() {
+  const b1 = resolveBoat('1'), b2 = resolveBoat('2');
+  const t1str = document.getElementById('time1').value, t2str = document.getElementById('time2').value;
+  if (!b1.key) { alert('Select Boat 1.'); return; }
+  if (!b2.key) { alert('Select Boat 2.'); return; }
+  if (!t1str || !t2str) { alert('Enter both elapsed times.'); return; }
+  const et1 = parseTime(t1str), et2 = parseTime(t2str);
+  if (isNaN(et1) || isNaN(et2)) { alert('Invalid time format. Use HH:MM:SS.'); return; }
+  if (b1.tcf === null) { alert(`No TCF for ${b1.label} with this scoring combination.`); return; }
+  if (b2.tcf === null) { alert(`No TCF for ${b2.label} with this scoring combination.`); return; }
+
+  const ct1 = et1 * b1.tcf, ct2 = et2 * b2.tcf;
+  const b1wins = ct1 < ct2;
+
+  document.getElementById('card1').className = 'result-card ' + (b1wins ? 'winner' : 'loser');
+  document.getElementById('card2').className = 'result-card ' + (b1wins ? 'loser' : 'winner');
+
+  document.getElementById('card1').innerHTML = `
+    ${b1wins ? '<div class="winner-badge">Winner</div>' : ''}
+    <div class="result-boat-name">${b1.label}</div>
+    <div class="result-row"><span>Elapsed</span><span class="val">${fmtSeconds(et1)}</span></div>
+    <div class="result-row"><span>TCF</span><span class="val">${b1.tcf.toFixed(4)}</span></div>
+    <div class="result-row"><span>Corrected</span><span class="val">${fmtSeconds(ct1)}</span></div>`;
+
+  document.getElementById('card2').innerHTML = `
+    ${!b1wins ? '<div class="winner-badge">Winner</div>' : ''}
+    <div class="result-boat-name">${b2.label}</div>
+    <div class="result-row"><span>Elapsed</span><span class="val">${fmtSeconds(et2)}</span></div>
+    <div class="result-row"><span>TCF</span><span class="val">${b2.tcf.toFixed(4)}</span></div>
+    <div class="result-row"><span>Corrected</span><span class="val">${fmtSeconds(ct2)}</span></div>`;
+
+  document.getElementById('winnerName').textContent = b1wins ? b1.label : b2.label;
+  document.getElementById('marginVal').textContent = fmtMargin(ct1 - ct2);
+
+  const r = document.getElementById('results');
+  r.style.display = 'block';
+  r.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+updateDisplay();
+</script>
+</body>
+</html>
