@@ -49,6 +49,9 @@
   .logo span { color: var(--accent2); }
   .subtitle { font-family: var(--mono); font-size: 0.6rem; color: var(--muted); letter-spacing: 0.15em; text-transform: uppercase; }
 
+  .visitor-count { margin-left: auto; font-family: var(--mono); font-size: 0.65rem; color: var(--muted); letter-spacing: 0.08em; text-transform: uppercase; text-align: right; white-space: nowrap; }
+  .visitor-count span { color: var(--accent); font-weight: 600; }
+
   main { max-width: 900px; margin: 0 auto; padding: 2rem 1.5rem; display: flex; flex-direction: column; gap: 1.5rem; }
 
   .section-label { font-family: var(--mono); font-size: 0.6rem; letter-spacing: 0.2em; color: var(--accent); text-transform: uppercase; margin-bottom: 0.6rem; }
@@ -128,6 +131,7 @@
     <div class="logo">ORC <span>Portugal</span></div>
     <div class="subtitle">Time Corrector · Triple Number · 2026</div>
   </div>
+  <div class="visitor-count" id="visitorCount"></div>
 </header>
 
 <main>
@@ -163,7 +167,9 @@
           <option value="EAGLE_III">EAGLE III · FIN 11944 · Landmark 43</option>
           <option value="FUNBEL">FUNBEL</option>
           <option value="WHOS_NEXT">WHO'S NEXT · ESP 6966 · Comet 41S Mod</option>
-          <option value="XEQMATT">XEQMATT (manual TCF)</option>
+          <option value="LEIXAO">LEIXAO · POR 8284 · J-100</option>
+          <option value="F1">F1 · ESP 204 · MELGES 32</option>
+          <option value="XEKMATT">XEKMATT · BEL 1450 · IMX 45</option>
           <option value="MANUAL">Other (manual TCF)</option>
         </select>
         <div class="manual-tcf-wrap" id="manualTcf1Wrap">
@@ -185,7 +191,9 @@
           <option value="EAGLE_III">EAGLE III · FIN 11944 · Landmark 43</option>
           <option value="FUNBEL">FUNBEL</option>
           <option value="WHOS_NEXT">WHO'S NEXT · ESP 6966 · Comet 41S Mod</option>
-          <option value="XEQMATT">XEQMATT (manual TCF)</option>
+          <option value="LEIXAO">LEIXAO · POR 8284 · J-100</option>
+          <option value="F1">F1 · ESP 204 · MELGES 32</option>
+          <option value="XEKMATT">XEKMATT · BEL 1450 · IMX 45</option>
           <option value="MANUAL">Other (manual TCF)</option>
         </select>
         <div class="manual-tcf-wrap" id="manualTcf2Wrap">
@@ -242,6 +250,9 @@ const BOATS = {
   EAGLE_III:  { label: 'EAGLE III',      coastal: { low: 0.9982, med: 1.2592, high: 1.4063 }, wl: { low: 0.7786, med: 1.0313, high: 1.1657 }, tod_coastal: { low: 601.1, med: 476.5, high: 426.7 }, tod_wl: { low: 770.6, med: 581.8, high: 514.7 } },
   FUNBEL:     { label: 'FUNBEL',         coastal: { low: 0.9149, med: 1.1963, high: 1.3405 }, wl: { low: 0.7056, med: 0.9682, high: 1.1200 }, tod_coastal: { low: 655.8, med: 501.5, high: 447.6 }, tod_wl: { low: 850.3, med: 619.7, high: 535.7 } },
   WHOS_NEXT:  { label: "WHO'S NEXT",     coastal: { low: 0.9018, med: 1.1682, high: 1.3092 }, wl: { low: 0.6998, med: 0.9516, high: 1.0926 }, tod_coastal: { low: 665.3, med: 513.6, high: 458.3 }, tod_wl: { low: 857.4, med: 630.5, high: 549.1 } },
+  LEIXAO:     { label: 'LEIXAO',         coastal: { low: 0.8123, med: 1.0700, high: 1.2065 }, wl: { low: 0.6267, med: 0.8704, high: 1.0057 }, tod_coastal: { low: 738.6, med: 560.7, high: 497.3 }, tod_wl: { low: 957.4, med: 689.3, high: 596.6 } },
+  F1:         { label: 'F1',             coastal: { low: 0.9889, med: 1.2029, high: 1.3695 }, wl: { low: 0.7800, med: 0.9786, high: 1.1385 }, tod_coastal: { low: 606.7, med: 498.8, high: 438.1 }, tod_wl: { low: 769.2, med: 613.1, high: 527.0 } },
+  XEKMATT:    { label: 'XEKMATT',        coastal: { low: 0.9475, med: 1.2226, high: 1.3688 }, wl: { low: 0.7366, med: 0.9983, high: 1.1482 }, tod_coastal: { low: 633.2, med: 490.8, high: 438.3 }, tod_wl: { low: 814.6, med: 601.0, high: 522.6 } },
 };
 
 let raceType = 'coastal';
@@ -276,8 +287,8 @@ function setWind(w) {
 function resolveBoat(n) {
   const sel = document.getElementById(`boat${n}Select`).value;
   if (!sel) return { key: null, label: null, tcf: null, tod: null };
-  const isManual = sel === 'MANUAL' || sel === 'XEQMATT';
-  const label = isManual ? (sel === 'XEQMATT' ? 'XEQMATT' : 'BOAT ' + n) : (BOATS[sel] ? BOATS[sel].label : sel);
+  const isManual = sel === 'MANUAL';
+  const label = isManual ? 'BOAT ' + n : (BOATS[sel] ? BOATS[sel].label : sel);
   const v = isManual ? parseFloat(document.getElementById(`manualTcf${n}`).value) : null;
   const tcf = isManual ? (isNaN(v) ? null : v) : getTcf(sel);
   const tod = isManual ? null : getTod(sel);
@@ -287,7 +298,7 @@ function resolveBoat(n) {
 function onBoatChange() {
   ['1','2'].forEach(n => {
     const sel = document.getElementById(`boat${n}Select`).value;
-    document.getElementById(`manualTcf${n}Wrap`).classList.toggle('show', sel === 'MANUAL' || sel === 'XEQMATT');
+    document.getElementById(`manualTcf${n}Wrap`).classList.toggle('show', sel === 'MANUAL');
   });
   updateDisplay();
   document.getElementById('results').style.display = 'none';
@@ -368,7 +379,21 @@ function calculate() {
   r.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
 
+function updateVisitorCount() {
+  const el = document.getElementById('visitorCount');
+  if (!el) return;
+  try {
+    const key = 'orcPortugalVisits';
+    const n = (parseInt(localStorage.getItem(key), 10) || 0) + 1;
+    localStorage.setItem(key, n);
+    el.innerHTML = `Visits on this device: <span>${n}</span>`;
+  } catch (e) {
+    el.textContent = '';
+  }
+}
+
 updateDisplay();
+updateVisitorCount();
 </script>
 </body>
 </html>
